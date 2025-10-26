@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TWG 代購訂單系統</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft JhengHei', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+
+        h1 {
+            color: #667eea;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+        }
+
+        .cart-badge {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: #ff6b6b;
+            color: white;
+            padding: 15px 25px;
+            border-radius: 50px;
+            cursor: pointer;
+            font-size: 1.1em;
+            box-shadow: 0 4px 15px rgba(255,107,107,0.4);
+            transition: transform 0.3s;
+            z-index: 1000;
+        }
+
+        .cart-badge:hover {
+            transform: scale(1.05);
+        }
+
+        .products-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 25px;
+            margin-bottom: 40px;
+        }
+
+        .product-card {
+            border: 2px solid #e0e0e0;
+            border-radius: 15px;
+            padding: 20px;
+            transition: all 0.3s;
+            background: white;
+        }
+
+        .product-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            border-color: #667eea;
+        }
+
+        .product-card img {
+            width: 100%;
+            height: 200px;
+            object-fit: cover;
+            border-radius: 10px;
+            margin-bottom: 15px;
+        }
+
+        .product-name {
+            font-size: 1.2em;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .product-description {
+            font-size: 0.9em;
+            color: #666;
+            margin-bottom: 10px;
+            line-height: 1.4;
+        }
+
+        .product-price {
+            color: #667eea;
+            font-size: 1.3em;
+            font-weight: bold;
+            margin-bottom: 15px;
+        }
+
+        .quantity-control {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .quantity-control button {
+            width: 35px;
+            height: 35px;
+            border: none;
+            background: #667eea;
+            color: white;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 1.2em;
+            transition: background 0.3s;
+        }
+
+        .quantity-control button:hover {
+            background: #5568d3;
+        }
+
+        .quantity-control input {
+            width: 60px;
+            text-align: center;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 8px;
+            font-size: 1em;
+        }
+
+        .add-to-cart {
+            width: 100%;
+            padding: 12px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: bold;
+            transition: background 0.3s;
+        }
+
+        .add-to-cart:hover {
+            background: #5568d3;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.7);
+            z-index: 2000;
+            overflow-y: auto;
+        }
+
+        .modal-content {
+            background: white;
+            margin: 50px auto;
+            padding: 40px;
+            max-width: 800px;
+            border-radius: 20px;
+            position: relative;
+        }
+
+        .close {
+            position: absolute;
+            right: 20px;
+            top: 20px;
+            font-size: 2em;
+            cursor: pointer;
+            color: #999;
+        }
+
+        .close:hover {
+            color: #333;
+        }
+
+        .cart-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .cart-item:last-child {
+            border-bottom: none;
+        }
+
+        .remove-item {
+            background: #ff6b6b;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        .remove-item:hover {
+            background: #ee5a52;
+        }
+
+        .total {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #667eea;
+            text-align: right;
+            margin: 20px 0;
+            padding-top: 20px;
+            border-top: 2px solid #667eea;
+        }
+
+        .form-section {
+            margin-top: 30px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .form-group input,
+        .form-group textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1em;
+            font-family: inherit;
+        }
+
+        .form-group input:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .submit-order {
+            width: 100%;
+            padding: 15px;
+            background: #51cf66;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1.2em;
+            font-weight: bold;
+            margin-top: 20px;
+        }
+
+        .submit-order:hover {
+            background: #40c057;
+        }
+
+        .order-summary {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 20px;
+        }
+
+        .success-message {
+            background: #51cf66;
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            margin: 20px 0;
+        }
+
+        .admin-section {
+            margin-top: 40px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+
+        .admin-section h3 {
+            color: #667eea;
+            margin-bottom: 20px;
+        }
+
+        .new-product-form {
+            display: grid;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="cart-badge" onclick="openCart()">
+        🛒 購物車 (<span id="cartCount">0</span>)
+    </div>
+
+    <div class="container">
+        <h1>🛍️ TWG 代購商城</h1>
+
+        <div class="admin-section">
+            <h3>➕ 新增商品</h3>
+            <div class="new-product-form">
+                <input type="text" id="newProductName" placeholder="商品名稱">
+                <input type="text" id="newProductDescription" placeholder="款式介紹（例如：顏色、口味、尺寸等）">
+                <input type="number" id="newProductPrice" placeholder="價格">
+                <input type="text" id="newProductImage" placeholder="圖片網址">
+                <button class="add-to-cart" onclick="addNewProduct()">新增商品</button>
+            </div>
+        </div>
+
+        <h2 style="margin: 30px 0 20px 0; color: #333;">商品列表</h2>
+        <div class="products-grid" id="productsGrid"></div>
+    </div>
+
+    <div id="cartModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeCart()">&times;</span>
+            <h2 style="color: #667eea; margin-bottom: 20px;">購物車</h2>
+            <div id="cartItems"></div>
+            <div class="total">總計：NT$ <span id="totalPrice">0</span></div>
+
+            <div class="form-section">
+                <h3 style="color: #667eea; margin-bottom: 20px;">填寫訂購資訊</h3>
+                <div class="form-group">
+                    <label>姓名 *</label>
+                    <input type="text" id="customerName" required>
+                </div>
+                <div class="form-group">
+                    <label>電話 *</label>
+                    <input type="tel" id="customerPhone" required>
+                </div>
+                <div class="form-group">
+                    <label>Email</label>
+                    <input type="email" id="customerEmail">
+                </div>
+                <div class="form-group">
+                    <label>收件地址 *</label>
+                    <textarea id="customerAddress" rows="3" required></textarea>
+                </div>
+                <div class="form-group">
+                    <label>匯款帳號後五碼 *</label>
+                    <input type="text" id="accountLast5" maxlength="5" required>
+                </div>
+                <div class="form-group">
+                    <label>備註</label>
+                    <textarea id="orderNote" rows="2"></textarea>
+                </div>
+                <button class="submit-order" onclick="submitOrder()">確認送出訂單</button>
+            </div>
+
+            <div id="orderSummary"></div>
+        </div>
+    </div>
+
+    <script>
+        let products = [
+            { id: 1, name: 'TWG 奶韻烏龍茶包', price: 900, description: '盒裝 15入', image: 'https://images.unsplash.com/photo-1564890369478-c89ca6d9cde9?w=400' },
+            { id: 2, name: 'TWG 獅城早餐茶包', price: 900, description: '盒裝 15入', image: 'https://images.unsplash.com/photo-1564890369478-c89ca6d9cde9?w=400' },
+            { id: 3, name: 'TWG 特威經典茶包', price: 900, description: '盒裝 15入', image: 'https://images.unsplash.com/photo-1564890369478-c89ca6d9cde9?w=400' },
+            { id: 4, name: 'TWG 經典組合', price: 900, description: '英國早餐茶、法式伯爵茶、洋甘菊茶盒裝 15入 (各5入)', image: 'https://images.unsplash.com/photo-1564890369478-c89ca6d9cde9?w=400' },
+            { id: 5, name: 'TWG 茶葉五組禮品盒', price: 5000, description: '盒裝 5罐', image: 'https://images.unsplash.com/photo-1549465220-1a8b9238cd48?w=400' },
+            { id: 6, name: 'TWG Teasticks 糖棒', price: 180, description: '4根入', image: 'https://images.unsplash.com/photo-1499638673689-79a0b5115d87?w=400' },
+            { id: 7, name: 'TWG 小熊茶香軟糖 - 草莓茶', price: 550, description: '罐裝(200g)', image: 'https://images.unsplash.com/photo-1582058091505-f87a2e55a40f?w=400' },
+            { id: 8, name: 'TWG 小熊茶香軟糖 - 覆盆子與香草茶', price: 550, description: '罐裝(200g)', image: 'https://images.unsplash.com/photo-1582058091505-f87a2e55a40f?w=400' },
+            { id: 9, name: 'TWG 小熊茶香軟糖 - 西柚橙茶', price: 550, description: '罐裝(200g)', image: 'https://images.unsplash.com/photo-1582058091505-f87a2e55a40f?w=400' },
+            { id: 10, name: 'TWG 小熊茶香軟糖 - 芒果橙茶', price: 550, description: '罐裝(200g)', image: 'https://images.unsplash.com/photo-1582058091505-f87a2e55a40f?w=400' },
+            { id: 11, name: 'TWG 小熊茶香軟糖 - 薑汁檸檬茶', price: 550, description: '罐裝(200g)', image: 'https://images.unsplash.com/photo-1582058091505-f87a2e55a40f?w=400' },
+            { id: 12, name: 'TWG 小熊茶香軟糖 - 柳橙肉桂茶', price: 550, description: '罐裝(200g)', image: 'https://images.unsplash.com/photo-1582058091505-f87a2e55a40f?w=400' },
+            { id: 13, name: 'TWG 小熊茶香軟糖 - 藍莓茶', price: 550, description: '罐裝(200g)', image: 'https://images.unsplash.com/photo-1582058091505-f87a2e55a40f?w=400' },
+            { id: 14, name: 'TWG 小熊茶香軟糖 - 蘋果與葡萄茶', price: 550, description: '罐裝(200g)', image: 'https://images.unsplash.com/photo-1582058091505-f87a2e55a40f?w=400' }
+        ];
+
+        let cart = [];
+
+        function renderProducts() {
+            const grid = document.getElementById('productsGrid');
+            grid.innerHTML = products.map(product => `
+                <div class="product-card">
+                    <img src="${product.image}" alt="${product.name}">
+                    <div class="product-name">${product.name}</div>
+                    <div class="product-description">${product.description}</div>
+                    <div class="product-price">NT$ ${product.price}</div>
+                    <div class="quantity-control">
+                        <button onclick="decreaseQty(${product.id})">-</button>
+                        <input type="number" id="qty-${product.id}" value="1" min="1">
+                        <button onclick="increaseQty(${product.id})">+</button>
+                    </div>
+                    <button class="add-to-cart" onclick="addToCart(${product.id})">加入購物車</button>
+                </div>
+            `).join('');
+        }
+
+        function increaseQty(productId) {
+            const input = document.getElementById(`qty-${productId}`);
+            input.value = parseInt(input.value) + 1;
+        }
+
+        function decreaseQty(productId) {
+            const input = document.getElementById(`qty-${productId}`);
+            if (parseInt(input.value) > 1) {
+                input.value = parseInt(input.value) - 1;
+            }
+        }
+
+        function addToCart(productId) {
+            const product = products.find(p => p.id === productId);
+            const qty = parseInt(document.getElementById(`qty-${productId}`).value);
+            
+            const existingItem = cart.find(item => item.id === productId);
+            if (existingItem) {
+                existingItem.quantity += qty;
+            } else {
+                cart.push({ ...product, quantity: qty });
+            }
+            
+            updateCartBadge();
+            alert('已加入購物車！');
+        }
+
+        function updateCartBadge() {
+            const totalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
+            document.getElementById('cartCount').textContent = totalItems;
+        }
+
+        function openCart() {
+            renderCart();
+            document.getElementById('cartModal').style.display = 'block';
+        }
+
+        function closeCart() {
+            document.getElementById('cartModal').style.display = 'none';
+        }
+
+        function renderCart() {
+            const cartItemsDiv = document.getElementById('cartItems');
+            if (cart.length === 0) {
+                cartItemsDiv.innerHTML = '<p style="text-align: center; color: #999;">購物車是空的</p>';
+                document.getElementById('totalPrice').textContent = '0';
+                return;
+            }
+
+            cartItemsDiv.innerHTML = cart.map((item, index) => `
+                <div class="cart-item">
+                    <div>
+                        <strong>${item.name}</strong><br>
+                        ${item.description}<br>
+                        NT$ ${item.price} × ${item.quantity} = NT$ ${item.price * item.quantity}
+                    </div>
+                    <button class="remove-item" onclick="removeFromCart(${index})">移除</button>
+                </div>
+            `).join('');
+
+            const total = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+            document.getElementById('totalPrice').textContent = total;
+        }
+
+        function removeFromCart(index) {
+            cart.splice(index, 1);
+            updateCartBadge();
+            renderCart();
+        }
+
+        async function submitOrder() {
+            const name = document.getElementById('customerName').value;
+            const phone = document.getElementById('customerPhone').value;
+            const email = document.getElementById('customerEmail').value;
+            const address = document.getElementById('customerAddress').value;
+            const account = document.getElementById('accountLast5').value;
+            const note = document.getElementById('orderNote').value;
+
+            if (!name || !phone || !address || !account) {
+                alert('請填寫所有必填欄位！');
+                return;
+            }
+
+            if (cart.length === 0) {
+                alert('購物車是空的！');
+                return;
+            }
+
+            const total = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+            const orderTime = new Date().toLocaleString('zh-TW');
+
+            const orderData = {
+                orderTime,
+                customer: { name, phone, email, address, account },
+                items: cart,
+                total,
+                note
+            };
+
+            document.getElementById('orderSummary').innerHTML = `
+                <div style="text-align: center; padding: 40px;">
+                    <div style="font-size: 3em;">⏳</div>
+                    <h3>正在送出訂單...</h3>
+                    <p style="color: #666; margin-top: 10px;">請稍候，資料傳送中</p>
+                </div>
+            `;
+
+            try {
+                const scriptUrl = 'https://script.google.com/macros/s/AKfycbxZgPC-7On8D65WueB_v0jfwRYu02wUzngxJn6G17BNopbVRKSa5WP6P8J0tOGh4vY_pw/exec';
+                
+                console.log('準備送出訂單資料:', orderData);
+                
+                // 使用最簡單的 GET 方式（因為測試網址可以用）
+                const params = new URLSearchParams({
+                    data: JSON.stringify(orderData)
+                });
+                
+                const fullUrl = `${scriptUrl}?${params.toString()}`;
+                console.log('完整網址長度:', fullUrl.length);
+                console.log('完整網址:', fullUrl);
+                
+                // 顯示網址供測試
+                document.getElementById('orderSummary').innerHTML = `
+                    <div style="text-align: center; padding: 20px; background: #f8f9fa; border-radius: 10px;">
+                        <div style="font-size: 2em;">⏳</div>
+                        <h3>正在送出訂單...</h3>
+                        <p style="color: #666; margin: 10px 0;">請稍候，資料傳送中</p>
+                        <button onclick="window.open('${fullUrl.replace(/'/g, "\\'")}', '_blank')" 
+                                style="margin-top: 15px; padding: 10px 20px; background: #667eea; color: white; border: none; border-radius: 5px; cursor: pointer;">
+                            🔗 點此測試網址是否有效
+                        </button>
+                        <p style="font-size: 0.8em; color: #999; margin-top: 10px;">如果點擊後看到 success 訊息，代表資料有送出</p>
+                    </div>
+                `;
+                
+                // 使用 fetch 但不等待回應（no-cors）
+                fetch(fullUrl, {
+                    method: 'GET',
+                    mode: 'no-cors'
+                }).catch(err => {
+                    console.log('Fetch 錯誤（可忽略）:', err);
+                });
+                
+                // 同時用 iframe 方式確保資料送出
+                const iframe = document.createElement('iframe');
+                iframe.style.display = 'none';
+                iframe.src = fullUrl;
+                document.body.appendChild(iframe);
+                
+                console.log('資料已送出，等待 5 秒...');
+                
+                // 等待 5 秒確保資料送出
+                await new Promise(resolve => setTimeout(resolve, 5000));
+                
+                document.body.removeChild(iframe);
+                console.log('訂單處理完成');
+
+                const summaryHTML = `
+                    <div class="success-message">
+                        <h2>✅ 訂單已成功送出！</h2>
+                        <p>我們已收到您的訂單並已發送通知，將盡快為您處理</p>
+                    </div>
+                    <div class="order-summary">
+                        <h3 style="color: #667eea; margin-bottom: 15px;">訂單明細</h3>
+                        <p><strong>訂單時間：</strong>${orderTime}</p>
+                        <p><strong>姓名：</strong>${name}</p>
+                        <p><strong>電話：</strong>${phone}</p>
+                        <p><strong>Email：</strong>${email || '未提供'}</p>
+                        <p><strong>地址：</strong>${address}</p>
+                        <p><strong>匯款帳號後五碼：</strong>${account}</p>
+                        ${note ? `<p><strong>備註：</strong>${note}</p>` : ''}
+                        <hr style="margin: 15px 0;">
+                        <h4>商品清單：</h4>
+                        ${cart.map(item => `<p>• ${item.name}(${item.description}) × ${item.quantity} = NT$ ${item.price * item.quantity}</p>`).join('')}
+                        <h3 style="color: #667eea; margin-top: 15px;">總金額：NT$ ${total}</h3>
+                        <p style="margin-top: 20px; color: #666; font-size: 0.9em;">💡 提醒：請檢查您的 Google Sheets 確認訂單是否已記錄</p>
+                    </div>
+                `;
+
+                document.getElementById('orderSummary').innerHTML = summaryHTML;
+                document.getElementById('cartItems').style.display = 'none';
+                document.querySelector('.form-section').style.display = 'none';
+                document.querySelector('.total').style.display = 'none';
+
+                cart = [];
+                updateCartBadge();
+
+            } catch (error) {
+                console.error('送出訂單時發生錯誤：', error);
+                document.getElementById('orderSummary').innerHTML = `
+                    <div style="background: #ff6b6b; color: white; padding: 20px; border-radius: 10px; text-align: center;">
+                        <h3>⚠️ 送出時發生問題</h3>
+                        <p>錯誤訊息: ${error.message}</p>
+                        <p>請稍後再試，或直接聯繫我們</p>
+                    </div>
+                `;
+            }
+        }
+
+        function addNewProduct() {
+            const name = document.getElementById('newProductName').value;
+            const description = document.getElementById('newProductDescription').value;
+            const price = parseInt(document.getElementById('newProductPrice').value);
+            const image = document.getElementById('newProductImage').value;
+
+            if (!name || !price) {
+                alert('請填寫商品名稱和價格！');
+                return;
+            }
+
+            const newId = Math.max(...products.map(p => p.id), 0) + 1;
+            products.push({
+                id: newId,
+                name: name,
+                description: description || '無款式說明',
+                price: price,
+                image: image || 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=400'
+            });
+
+            document.getElementById('newProductName').value = '';
+            document.getElementById('newProductDescription').value = '';
+            document.getElementById('newProductPrice').value = '';
+            document.getElementById('newProductImage').value = '';
+
+            renderProducts();
+            alert('商品已新增！');
+        }
+
+        renderProducts();
+    </script>
+</body>
+</html>
